@@ -65,6 +65,7 @@ class MyPropertyFormFragment : Fragment() {
     private var editCode = ""
     private var editSnapshot = ""
     private val paymentMethods = mutableListOf("انتخاب کنید")
+    private var deedOptions = DeedType.options
     private val installmentRows = mutableListOf<View>()
     private var loadGen = 0
     private var formReady = false
@@ -364,6 +365,7 @@ class MyPropertyFormFragment : Fragment() {
             }
         }
         binding.mpFormPayment.adapter = spinnerAdapter(paymentMethods)
+        bindDeedOptions(obj)
         specSchema = obj.optJSONObject("spec_schema") ?: JSONObject()
         catKind = obj.optJSONObject("cat_kind") ?: JSONObject()
         sizeLabels = obj.optJSONObject("size_labels") ?: JSONObject()
@@ -425,6 +427,7 @@ class MyPropertyFormFragment : Fragment() {
         fill(b.mpFormPrice.text, price) { b.mpFormPrice.setText(it) }
         val pay = MyPropertyManage.paymentOf(obj)
         if (pay.isNotBlank()) selectNamed(b.mpFormPayment, paymentMethods, pay)
+        applyDeedSnapshot(obj)
         val commission = MyPropertyManage.commissionOf(obj)
         if (commission.isNotBlank() && b.mpFormCommission.text.isNullOrBlank()) {
             b.mpFormCommission.setText(commission)
@@ -472,6 +475,60 @@ class MyPropertyFormFragment : Fragment() {
     private fun selectedCity(): String {
         val pos = binding.mpFormCity.selectedItemPosition
         return if (pos <= 0) "" else cities.getOrNull(pos).orEmpty()
+    }
+
+    private fun bindDeedOptions(obj: JSONObject) {
+        deedOptions = DeedType.optionsFrom(obj.optJSONArray("deed_types"))
+        binding.mpFormDeedType.adapter = spinnerAdapter(DeedType.labels(deedOptions).toMutableList())
+        binding.mpFormDeedType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!bindingForm) noteDirty()
+                toggleDeedExtras()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        toggleDeedExtras()
+    }
+
+    private fun applyDeedSnapshot(obj: JSONObject) {
+        val choice = DeedType.choiceFrom(obj)
+        val pos = DeedType.positionOf(deedOptions, choice)
+        if (pos > 0 && binding.mpFormDeedType.selectedItemPosition != pos) {
+            binding.mpFormDeedType.setSelection(pos)
+        }
+        val share = obj.opt("deed_share_pct")
+        if (share != null && !obj.isNull("deed_share_pct") && binding.mpFormDeedShare.text.isNullOrBlank()) {
+            val text = share.toString().trim()
+            if (text.isNotBlank() && text != "null") binding.mpFormDeedShare.setText(text)
+        }
+        val tracking = obj.optString("deed_tracking_code").trim()
+        if (tracking.isNotBlank() && tracking != "null" && binding.mpFormDeedTracking.text.isNullOrBlank()) {
+            binding.mpFormDeedTracking.setText(tracking)
+        }
+        toggleDeedExtras()
+    }
+
+    private fun toggleDeedExtras() {
+        val code = selectedDeedType()
+        binding.mpFormDeedShareRow.isVisible = code == DeedType.MOSHA
+        binding.mpFormDeedTrackingRow.isVisible = code == DeedType.QOLNAMEH
+    }
+
+    private fun selectedDeedType(): String = DeedType.valueAt(deedOptions, binding.mpFormDeedType.selectedItemPosition)
+
+    private fun deedShareText(): String = binding.mpFormDeedShare.text?.toString()?.trim().orEmpty()
+
+    private fun putDeedFields(body: JSONObject) {
+        val code = selectedDeedType()
+        if (code.isNotBlank()) body.put("deed_type", code)
+        if (code == DeedType.MOSHA) {
+            val share = deedShareText()
+            if (share.isNotBlank()) body.put("deed_share_pct", share)
+        }
+        if (code == DeedType.QOLNAMEH) {
+            val tracking = binding.mpFormDeedTracking.text?.toString()?.trim().orEmpty()
+            if (tracking.isNotBlank()) body.put("deed_tracking_code", tracking)
+        }
     }
 
     private fun selectedPayment(): String {
@@ -868,6 +925,10 @@ class MyPropertyFormFragment : Fragment() {
                 showError("درصد پورسانت الزامی است.")
                 return
             }
+            publicListing && DeedType.validatePublish(selectedDeedType(), deedShareText(), photos.size) != null -> {
+                showError(DeedType.validatePublish(selectedDeedType(), deedShareText(), photos.size)!!)
+                return
+            }
         }
         val ppm = if (size > 0L) price / size else 0L
         val body = JSONObject()
@@ -881,6 +942,7 @@ class MyPropertyFormFragment : Fragment() {
             .put("description", binding.mpFormDesc.text?.toString()?.trim().orEmpty())
             .put("express_commission_pct", commission)
             .put("payment_method", payment)
+        putDeedFields(body)
         if (publicListing) {
             if (binding.mpFormBroadcast.isChecked) body.put("auto_send_all_partners", "1")
             if (payment == "اقساطی") {
@@ -930,9 +992,8 @@ class MyPropertyFormFragment : Fragment() {
                     toast(obj.optString("message").ifBlank { saved })
                     (activity as? MainActivity)?.openMyProperty()
                 } else {
-                    showError(obj.optString("error").ifBlank {
-                        if (publicListing) "ثبت آگهی ناموفق بود." else "ثبت ملک ناموفق بود."
-                    })
+                    val fallback = if (publicListing) "ثبت آگهی ناموفق بود." else "ثبت ملک ناموفق بود."
+                    showError(DeedType.userMessage(obj, fallback))
                 }
             } catch (e: Exception) {
                 if (_binding != null) showError(e.message ?: "خطای شبکه")

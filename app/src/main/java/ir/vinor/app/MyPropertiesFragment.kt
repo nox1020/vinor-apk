@@ -202,6 +202,7 @@ class MyPropertiesFragment : Fragment() {
             card.landCardCommission.text = "پورسانت ${PartnerFormat.toman(comm)} تومان"
         }
         PartnerImages.bind(scope, card.landCardImage, land.optString("image_url"), card.landCardImagePlaceholder)
+        DeedType.bindBadge(card.landCardDeedBadge, land)
         val code = MyPropertyManage.codeOf(land)
         val archived = ListingArchive.isArchived(land)
         card.landCardBadge.isVisible = archived

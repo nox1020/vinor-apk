@@ -925,6 +925,7 @@ class NativePartnerFragment : Fragment() {
             card.landCardCommission.isVisible = comm > 0
             if (comm > 0) card.landCardCommission.text = "پورسانت ${PartnerFormat.toman(comm)} تومان"
             PartnerImages.bind(scope, card.landCardImage, land.optString("image_url"), card.landCardImagePlaceholder)
+            DeedType.bindBadge(card.landCardDeedBadge, land)
             val code = land.optString("code").ifBlank { land.optString("id") }
             if (ownerArchive) {
                 val archived = ListingArchive.isArchived(land)

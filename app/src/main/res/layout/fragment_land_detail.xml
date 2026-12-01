@@ -127,6 +127,21 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/landDetailDeedBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_ld_badge"
+                android:fontFamily="@font/vazirmatn"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:textColor="@color/vinor_text_muted"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/landDetailTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
