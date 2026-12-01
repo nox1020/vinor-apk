@@ -399,6 +399,7 @@ object MyPropertyManage {
 
     fun failureMessage(obj: JSONObject, fallback: String): String {
         if (obj.optInt("http_status") == 404) return fallback
+        DeedType.messageFor(obj.optString("error_code"))?.let { return it }
         val err = obj.optString("error").trim().ifBlank { obj.optString("message").trim() }
         if (err.isBlank() || err.equals("Not Found", ignoreCase = true)) return fallback
         return err

@@ -1905,6 +1905,7 @@ class DashboardFragment : Fragment() {
         card.landCardMeta.text = if (city.isNotBlank()) "در $city" else ""
         PartnerImages.roundClip(card.landCardImage)
         PartnerImages.bind(scope, card.landCardImage, PartnerImages.coverUrl(land), card.landCardImagePlaceholder)
+        DeedType.bindBadge(card.landCardDeedBadge, land)
         card.root.setOnClickListener { (activity as? MainActivity)?.openLand(code) }
         return card
     }

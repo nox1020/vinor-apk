@@ -922,6 +922,7 @@ object FollowRequests {
         if (payload.optBoolean("offline")) {
             return payload.optString("message").trim().ifBlank { "برای انجام این عملیات اینترنت لازم است." }
         }
+        DeedType.messageFor(payload.optString("error_code"))?.let { return it }
         val message = payload.optString("message").trim()
         if (message.isNotEmpty() && message != "Not Found" && payload.optString("error") != "csrf_expired") {
             return message
@@ -943,12 +944,14 @@ object FollowRequests {
     private fun commissionLine(item: JSONObject): String {
         val amount = commissionAmount(item)
         val status = commissionStatus(item)
-        return when {
+        val review = DeedType.reviewLabel(item)
+        val base = when {
             amount > 0L && status.isNotBlank() -> "پورسانت ${PartnerFormat.toman(amount)} تومان · $status"
             amount > 0L -> "پورسانت ${PartnerFormat.toman(amount)} تومان"
             status.isNotBlank() -> "پورسانت · $status"
             else -> ""
         }
+        return listOf(base, review).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     private fun financialState(item: JSONObject): JSONObject? {

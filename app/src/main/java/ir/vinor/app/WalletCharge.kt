@@ -183,10 +183,12 @@ object WalletCharge {
             for (j in 0 until rows.length()) {
                 val it = rows.optJSONObject(j) ?: continue
                 val chip = it.optJSONObject("chip")
+                val review = DeedType.reviewLabel(it)
+                val subtitle = listOf(it.optString("subtitle"), review).filter { s -> s.isNotBlank() }.joinToString(" · ")
                 items.add(Item(
                     kind = it.optString("kind"),
                     title = it.optString("title"),
-                    subtitle = it.optString("subtitle"),
+                    subtitle = subtitle,
                     amountLabel = it.optString("amount_label"),
                     tone = it.optString("tone"),
                     chipLabel = chip?.optString("label").orEmpty(),

@@ -230,6 +230,7 @@ class LandDetailFragment : Fragment() {
         )
         binding.landDetailBadge.isVisible = badge.isNotBlank()
         binding.landDetailBadge.text = badge
+        DeedType.bindBadge(binding.landDetailDeedBadge, obj)
         binding.landDetailTitle.text = obj.optString("title").ifBlank { "آگهی" }
         val priceText = obj.optString("price").trim()
         val priceToman = obj.optLong("price_toman")
